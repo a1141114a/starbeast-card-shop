@@ -65,17 +65,6 @@ const {tier:t,set}=G.packs[id];
 return `<span class="foilbag type${t} set${set} ${cls}" style="--pos:${set%4*100/3}% ${Math.floor(set/4)*50}%"><span><strong>${G.sets[set]}</strong><small>SB · ${num(set+1)}</small></span>${t?`<b>${t===2?'◆ 典藏 ◆':'✦ 辉光 ✦'}</b>`:''}</span>`
 }
 const cardLabel=id=>(G.cards[id].foil?'闪·':'')+(G.cards[id].baby?'幼·':'')+G.cards[id].name;
-function monArt(id){const c=G.cards[id],i=id%25,r=Math.floor(i/5),h=[250,250,220,248,250][r],cy=[125,376,614,851,1115][r],t=c.baby&&c.set===11;return `<div class="altScene" style="background-image:var(--${c.baby?'baby':'set'}${c.set});background-size:500% ${t?125400/h:500}%;background-position:${i%5*25}% ${t?(cy-h/2)*100/(1254-h):r*25}%"></div>`}
-function cardHTML(id){
-const c=G.cards[id],rs=G.ranks[c.rank],el=['leaf','hot','water'][c.element],i=id%25;
-return `<div class="tcg rank${c.rank} set${c.set} pat${c.set} ${c.foil?'holo':''}"><div class="tcg-in">${c.foil?foilFx(c):""}
-<div class="tcg-head"><b>${c.name}</b><small>HP <strong>${c.hp}</strong></small><i>${I(el)}</i></div>
-<div class="tcg-art">${monArt(id)}</div>
-<div class="tcg-line"><span>${G.sets[c.set]} · ${c.baby?'小形态':'进化态'}</span><b>${c.foil?'✦ 全息闪卡':G.ranks[c.rank]+' 级'}</b></div>
-<div class="tcg-attack"><i>${I(el)}</i><b>${c.skill}</b><strong>${c.atk}</strong></div>
-<div class="tcg-desc">${c.desc}</div><div class="tcg-affinity">弱点 ${I(['hot','water','leaf'][c.element])}　×1.4 <span>${['木','火','水'][c.element]}系</span></div><div class="tcg-foot"><span>SB${num(c.set+1)}　${num(i+1)}${c.baby?'A':'B'}${c.foil?'F':''}</span><b>${c.foil?'✧ ':''}${rs}</b></div>
-</div></div>`
-}
 function tabs(t,action){
 return `<div class="tabs">${G.tiers.map((n,i)=>button(action+':'+i,n+`<small>${sum(G.s.stock.slice(i*12,i*12+12))}</small>`,i===t?'active':'')).join('')}</div>`
 }
@@ -139,7 +128,7 @@ const s=G.s,seen=s.seen.filter(Boolean).length,d=G.dup(setFilter<0?undefined:set
 const species=G.cards.slice(0,300).filter(c=>[0,300,600,900].some(n=>s.seen[c.id+n])).length;
 return title(2,'星兽卡册',`精灵 ${species} / 300　·　点亮 ${seen} / 1,200　·　持有 ${sum(s.owned)} 张`,button('duplicate',I('cards',16)+'卖重复卡 ('+d.qty+')','btn',!d.qty))+
 `<div class="modes"><div class="tabs">${['我的卡牌','全部图鉴','已锁定'].map((name,i)=>button('mode:'+i,name,i===albumMode?'active':'')).join('')}</div>
-<input id="search" placeholder="搜索精灵名称" aria-label="搜索精灵" maxlength="16" autocomplete="off"></div>
+<button type="button" class="link print-tour" data-do="printTour">${I("spark",17)}艺术图鉴</button><input id="search" placeholder="搜索精灵名称" aria-label="搜索精灵" maxlength="16" autocomplete="off"></div>
 <div class="filters">${choices('系列',['全部系列',...G.sets],setFilter,'set')}${choices('稀有度',['全部稀有度',...G.ranks],rankFilter,'rank')}${choices('形态',['全部形态','小形态','进化态'],kindFilter,'kind')}${choices('版本',['全部版本','普通版','闪卡'],foilFilter,'foil')}${choices('排序',['图鉴顺序','售价从高到低','数量从多到少','稀有度优先'],sortMode,'sort',0)}${button('nofilters','清空筛选','link')}</div>
 <div id="list">${cardlist()}</div>`
 }
@@ -206,8 +195,8 @@ return `<div class="rate"><div class="apart"><h3>${G.tiers[p.tier]}</h3><span>�
 }
 function showCard(id){
 const c=G.cards[id],s=G.s,qty=s.owned[id],std=id%300,foil=c.foil?300:0,price=G.cardPrice(id);
-dialog(c.name+' · '+(c.foil?'闪卡':'普通版'),`<div class="carddetail"><div class="inspect"><div class="bigcard">${cardHTML(id)}${back(id)}</div>${button("back","查看背面","link")}</div><div>
-<div class="apart"><h3><i class="rar r${c.rank}">${G.ranks[c.rank]}</i>${c.baby?'小形态':'进化态'}</h3><span>${s.seen[id]?'已点亮':'未收集'}</span></div><p>${c.desc}</p>
+dialog(c.name+' · '+(c.foil?foilNames[c.rank]+'闪卡':'普通版'),`<div class="carddetail"><div class="inspect"><div class="bigcard">${cardHTML(id)}${back(id)}</div><div class="inspect-links">${button("back","查看背面","link")}${button("focusPrint:"+id,I("spark",15)+"赏卡","link")}</div></div><div>
+<div class="apart"><h3><i class="rar r${c.rank}">${G.ranks[c.rank]}</i>${c.baby?'小形态':'进化态'}</h3><span>${s.seen[id]?'已点亮':'未收集'}</span></div><div class="process-note">${printMark(c.set)}${PrintStyles[c.set].name}　·　${c.foil?foilNames[c.rank]+'闪':'原色印刷'}</div><p>${c.desc}</p>
 ${row('来源',G.sets[c.set]+' · '+['木','火','水'][c.element]+'属性')+row('今日售价',coin(price))+row('库存',qty+' 张')}
 <div class="lineage">${[std+600+foil,std+foil].map((v,i)=>button('card:'+v,`<div>${monArt(v)}</div><span>${i?'进化态':'小形态'}<small>${s.seen[v]?'持有 '+s.owned[v]:'未收集'}</small></span>`,v===id?'current':'')).join('')}</div>
 <div class="apart variant">${button('card:'+(id+(c.foil?-300:300)),I('spark',15)+'查看'+(c.foil?'普通版':'闪卡'),'link') }${button('detail:'+(tier*12+c.set),'查看卡包 '+I('right',14),'link')}</div>
@@ -233,9 +222,6 @@ ${foot(button('export','导出存档','btn gold'),button('import','导入存档'
 ${foot(button('rates','开包概率'),button('reset','重新开店','btn danger'))}</div>`)
 }
 
-function back(id=0){
-return `<div class="cardback set${G.cards[id].set}"><div class="orbit"><div class="orbcore">${I('spark',52)}</div></div><b>星兽卡铺</b><small>S T A R B E A S T</small></div>`
-}
 function openPack(id){
 const r=G.open(id);if(!r.ok)return toast(r.msg);
 render();sfx('open');tearNoise();
@@ -280,6 +266,10 @@ const [action,raw,v]=b.dataset.do.split(':'),id=+raw;
 const s=G.s,k=setFilter<0?undefined:setFilter;
 if(!['audio','reveal','open','flip','buy','deal','sellpack'].includes(action))sfx('tap')
 switch(action){
+case 'printTour':printTour();break;
+case 'focusPrint':viewPrint(id,true);break;
+case 'viewPrint':viewPrint(id);break;
+case 'plate':viewPrint(id,+v===1);break;
 case 'world':window.Shop3D?.enter();break;
 case 'go':go(id);break;
 case 'audio':vol=!vol;try{localStorage.setItem('sb-sound',vol?'1':'0')}catch{}sfx('tap');$('#top').innerHTML=header();if(modal.open)options();window.Shop3D?.sync();break;
@@ -342,10 +332,6 @@ modal.addEventListener('click',e=>{if(e.target!==modal)return;const r=modal.getB
 render();if(!G.persisted)toast('浏览器无法自动保存，请在设置中导出存档')
 
 
-function foilFx(c){
-const n=[0,4,8,14,19][c.rank];
-return `<div class="foilfx"><div class="glitter"></div>${Array.from({length:n},(_,i)=>`<i style="left:${(i*37+c.id*3)%98}%;top:${(53*i+c.id*7)%93+3}%;animation-delay:-${(i*1.31)%4}s;width:${(i%4)*1.8+2}%"></i>`).join('')}</div>`
-}
 function tearNoise(){
 if(!ac||!vol)return;
 try{
@@ -360,15 +346,6 @@ if(!modal.open||!$('.spread')||f!==flipState)return;
 const previous=$('.jackpot');if(previous&&Number(previous.dataset.rank)>c.rank)return;
 previous?.remove();const j=document.createElement('button');
 j.className='jackpot rank'+c.rank;j.dataset.do='dismiss';j.dataset.rank=c.rank;
-j.innerHTML=`<i class="rays"></i><h2>${c.foil?'全息闪卡 · ':''}${G.ranks[c.rank]} ${c.rank===4?'传说降临':'超稀有'}</h2><div class="spotcard">${cardHTML(c.id)}</div><b>${c.name}　${coin(G.cardPrice(c.id),21)}</b><small>点击继续</small>`;
+j.innerHTML=`<i class="rays"></i><h2>${c.foil?foilNames[c.rank]+'闪 · ':''}${G.ranks[c.rank]} ${c.rank===4?'传说':'超稀有'}</h2><div class="spotcard">${cardHTML(c.id)}</div><b>${c.name}　${coin(G.cardPrice(c.id),21)}</b><small>点击继续</small>`;
 modal.append(j);sparkle(j);sfx('win');setTimeout(()=>j.remove(),c.rank===4?4800:3400)
 }
-document.addEventListener('pointermove',e=>{
-const c=e.target.closest('.bigcard,.deckcard,.turnable.turned,.spotcard');
-if(!c||e.pointerType==='touch'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-const t=c.querySelector('.tcg'),r=c.getBoundingClientRect();if(!t)return;
-const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-t.style.setProperty('--rx',(-y*13)+'deg');t.style.setProperty('--ry',(x*15)+'deg');t.style.setProperty('--mx',((x+.5)*100)+'%');t.style.setProperty('--my',((y+.5)*100)+'%')
-})
-document.addEventListener('pointerout',e=>{const t=e.target.closest('.bigcard,.deckcard,.turnable,.spotcard');if(t&&!t.contains(e.relatedTarget))t.querySelector('.tcg')?.removeAttribute('style')})
-

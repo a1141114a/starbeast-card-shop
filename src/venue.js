@@ -669,6 +669,12 @@ async function boot(){
  shop.ready=true;enter();render();$w('#loading').remove()
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(shop.active){go(0);toast('3D 渲染暂停，可继续用店务模式游玩')}})
 }
-boot().catch(failure)
+function openPrintCollection(){
+ if(location.hash==='#art'&&!modal.open&&!Battle.active()){go(2);printTour()}
+}
+boot().catch(failure).then(()=>{
+ openPrintCollection()
+ window.addEventListener('hashchange',openPrintCollection)
+})
 })()
 

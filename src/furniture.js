@@ -5,9 +5,8 @@
   const pine = '#16483e', jade = '#256458', shade = '#0c302c', gilt = '#d49b4f',
     gold = '#f1c576', ivory = '#fff0cb', charcoal = '#202d34', ink = '#0c1820',
     brass = '#976132', oak = '#b57a44', edge = '#673d24', white = '#f6f3e8';
-  const face = ['#2a8463','#b74430','#156289','#957131','#488aa5','#603981',
-    '#504a9e','#b66826','#35626c','#b44e69','#407d87','#774b37'];
-  const artIds = [24,49,74,97,124,149,174,199,224,249,274,299,10,42,68,22,23,47,72,148,173,273,247,96,222];
+  // One representative subject from each series, then alternate prints for the other stands.
+  const artIds = [10,36,74,92,124,144,157,197,220,242,260,288,24,49,97,149,174,199,224,249,274,299,22,67,122];
   const circle = (c,x,y,r,col) => {
     c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,2*PI); c.fill();
   };
@@ -38,6 +37,178 @@
     c.rotate(.4); rect(c,-28,-42,68,92,pine,7); rim(c,-28,-42,68,92,7,ivory,4);
     star(c,6,4,28,gold); star(c,-11,-23,7,ivory); star(c,23,30,6,ivory);
     c.restore();
+  }
+  // Small printed versions of the cards, drawn once into the shared 5 × 5 atlas.
+  // Keep type and print ornaments in the caption or corners, away from the creature.
+  const defaultPrint = {paper:'#f4e6c7',ink:'#152d3b',accent:'#48675d',stamp:'#e46038'};
+  function printFace(c,img,card) {
+    const {id,set,name,rank,skill,atk,hp}=card;
+    const {paper,ink:dark,accent,stamp}=window.PrintStyles?.[set] || defaultPrint;
+    const i=id%25,sw=img.naturalWidth/5,sh=img.naturalHeight/5;
+    const number=n=>String(n).padStart(2,'0');
+    const polygon=(pts,col)=>{
+      c.beginPath();for(const [x,y] of pts)c.lineTo(x,y);
+      c.closePath();c.fillStyle=col;c.fill();
+    };
+    const arch=[5,9].includes(set),cut=[4,8,11].includes(set);
+    c.beginPath();c.rect(0,0,192,264);c.clip();
+    c.fillStyle=paper;c.fillRect(0,0,192,264);
+    c.beginPath();
+    if(arch){
+      c.moveTo(8,184);c.lineTo(8,46);
+      if(set===5){
+        c.bezierCurveTo(10,25,60,24,96,8);
+        c.bezierCurveTo(132,24,182,25,184,46);
+      }else c.bezierCurveTo(8,-3,184,-3,184,46);
+      c.lineTo(184,184);c.closePath();
+    }else if(cut){
+      c.moveTo(21,8);c.lineTo(184,8);c.lineTo(184,171);
+      c.lineTo(171,184);c.lineTo(8,184);c.lineTo(8,21);c.closePath();
+    }else c.roundRect(8,8,176,176,set===1?12:0);
+    c.save();c.clip();
+    const uv=window.printCrop(card);
+    c.drawImage(img,(uv.x+uv.size*.035)*5*sw,(uv.y+uv.size*.035)*5*sh,.93*uv.size*5*sw,.93*uv.size*5*sh,8,8,176,176);
+    c.restore();
+    if(![0,6,10].includes(set)){
+      c.lineWidth=[1,3].includes(set)?3:1.5;
+      c.strokeStyle=[1,3,5].includes(set)?dark:accent;c.stroke();
+    }
+    const script='"KaiTi","STKaiti","Kaiti SC",serif';
+    const roman='"Songti SC","SimSun","Noto Serif CJK SC",serif';
+    const gothic='"Microsoft YaHei","PingFang SC",sans-serif';
+    const family=[0,10].includes(set)?script:[1,3,8].includes(set)?gothic:roman;
+    c.textAlign='left';c.textBaseline='middle';c.font='900 22px '+family;
+    if(set===1||set===3){
+      c.fillStyle=accent;c.globalAlpha=.5;c.fillText(name,13,204.5,108);c.globalAlpha=1;
+    }
+    c.fillStyle=dark;c.fillText(name,12,203,108);
+    line(c,12,218,180,218,accent,1.3);
+    // The collection number, rules text and stats sit in a narrow printer's colophon.
+    text(c,skill,12,230,14,dark,'left');
+    text(c,'攻 '+atk+'   HP '+hp,179,230,12,dark,'right');
+    text(c,window.G.sets[set]+' · 进化态',12,248,11,dark,'left',500);
+    text(c,'SB'+number(set+1)+' · '+number(i+1)+'B',180,248,10,dark,'right',600);
+    const rarity=window.G.ranks[rank];
+    rim(c,145,193,35,19,set===1?10:2,stamp,1.6);
+    text(c,rarity,162.5,203,13,dark);
+    if(typeof cardMarks!=='undefined' && typeof Path2D!=='undefined'){
+      c.save();c.translate(122,193);c.scale(.8,.8);
+      c.strokeStyle=accent;c.lineWidth=2;c.lineJoin=c.lineCap='round';
+      c.stroke(new Path2D(cardMarks[set]));c.restore();
+    }
+    c.save();
+    switch(set){
+      case 0: // Washi tape holding a field sketch.
+        for(const [x,y] of [[16,16],[176,176]]){
+          c.save();c.translate(x,y);c.rotate(-.62);
+          rect(c,-22,-5,44,10,'#f3deb4bd');c.restore();
+        }
+        for(let x=17;x<180;x+=9)line(c,x,218,x+3,218,paper,2);
+        break;
+      case 1: // Checkered leader and rubber-hose ink contour.
+        for(let x=12;x<180;x+=8)rect(c,x,216,4,4,dark);
+        break;
+      case 2: // Small overlapping seigaiha wave crests.
+        for(let x=18;x<180;x+=13)for(let r=3;r<=6;r+=3){
+          c.beginPath();c.arc(x,184,r,PI,2*PI);
+          c.lineWidth=1.25;c.strokeStyle=paper;c.stroke();
+        }
+        line(c,12,215,180,215,accent,.8);
+        break;
+      case 3:
+        for(let row=0;row<5;row++)for(let col=row;col<6;col++)
+          circle(c,10+col*5,166+row*4,1.35,dark);
+        line(c,11,218,181,218,dark,3);break;
+      case 4:
+        for(const side of [-1,1]){
+          c.save();c.translate(96,96);c.scale(side,side);
+          polygon([[67,88],[88,67],[88,74],[74,88]],accent);
+          polygon([[53,88],[74,78],[67,88]],paper);
+          c.restore();
+        }
+        break;
+      case 5:
+        for(const x of [18,174]){
+          star(c,x,17,11,dark);star(c,x,17,5,paper);
+        }
+        for(let x=18;x<180;x+=4)line(c,x,217,x+2,219,dark,1);
+        break;
+      case 6:
+        for(let j=0;j<3;j++){
+          c.beginPath();c.moveTo(12,217+j);
+          c.bezierCurveTo(65,212+j,112,223-j,180,216+j);
+          c.strokeStyle=j===2?stamp:accent;c.lineWidth=1.05;c.stroke();
+        }
+        break;
+      case 7:
+        for(const x of [9,183])for(const y of [9,183]){
+          const dx=x<96?1:-1,dy=y<96?1:-1;
+          for(const r of [8,14,20])line(c,x+r*dx,y,x,y+r*dy,accent,2);
+        }
+        line(c,12,215,180,215,accent,1);break;
+      case 8:
+        for(let x=14;x<60;x+=7)
+          polygon([[x,182],[x+4,182],[x+10,175],[x+6,175]],accent);
+        rect(c,95,217,48,3,stamp);rect(c,148,217,10,3,accent);break;
+      case 9:
+        for(const x of [19,173]){
+          for(let j=0;j<5;j++){
+            const a=2*PI*j/5;
+            circle(c,x+Math.cos(a)*5,18+Math.sin(a)*5,3,accent);
+          }
+          circle(c,x,18,3,stamp);
+        }
+        break;
+      case 10:
+        rect(c,158,153,19,25,stamp,1.5);rim(c,160,155,15,21,1,paper,1);
+        text(c,'雲',167.5,166,14,paper);
+        polygon([[12,216],[94,218],[170,217],[112,219],[12,220]],dark);
+        break;
+      case 11:
+        for(let x=12;x<179;x+=12){
+          polygon([[x,220],[x+6,215],[x+12,220]],x%24?accent:dark);
+        }
+        break;
+    }
+    c.restore();
+    // Faint dry flecks, deterministic so this doesn't consume gameplay randomness.
+    for(let j=0;j<165;j++){
+      c.fillStyle=j%2?'#26190d14':'#fff9ec21';
+      c.fillRect((j*43+id*7)%192,(j*j*11+j*7)%263,1+(j%3),.75);
+    }
+  }
+  function printBack(c) {
+    const {paper,ink:blue,stamp}=defaultPrint;
+    rect(c,0,0,192,264,blue);
+    rim(c,8,8,176,248,5,paper,2);
+    rim(c,12,12,168,240,3,paper,1);
+    c.save();c.translate(96,132);
+    // Guilloché on the back mirrors the ink plate in print.js.
+    c.strokeStyle=paper;
+    for(let i=0;i<36;i++){
+      c.lineWidth=.65;c.beginPath();c.ellipse(0,0,69,32,i*PI/36,0,PI*2);c.stroke();
+    }
+    for(const radius of [74,70]){
+      c.lineWidth=radius===74?2:1;c.beginPath();c.arc(0,0,radius,0,PI*2);c.stroke();
+    }
+    circle(c,0,0,44,blue);c.stroke();circle(c,0,0,40,stamp);c.stroke();
+    c.beginPath();c.moveTo(0,-50);
+    c.quadraticCurveTo(5,-8,38,0);c.quadraticCurveTo(5,8,0,50);
+    c.quadraticCurveTo(-5,8,-38,0);c.quadraticCurveTo(-5,-8,0,-50);
+    c.fillStyle=paper;c.fill();
+    c.beginPath();c.moveTo(0,-17);c.lineTo(5,0);c.lineTo(0,17);c.lineTo(-5,0);
+    c.fillStyle=blue;c.fill();c.restore();
+    for(const edge of [0,1]){
+      c.save();if(edge){c.translate(192,264);c.rotate(PI);}
+      for(const x of [30,162]){
+        const side=x===30?1:-1;
+        star(c,x,30,9,paper);
+        line(c,x-12*side,53,x+23*side,18,paper,1.7);
+      }
+      line(c,45,46,147,46,paper,1.6);line(c,37,51,155,51,paper,1.5);
+      c.restore();
+    }
+    text(c,'星 兽 卡 铺',96,31,15,paper);text(c,'S T A R B E A S T',96,234,10,paper);
   }
   function init(ctx,T) {
     const standard = opts => new T.MeshStandardMaterial({vertexColors:true,roughness:.61,...opts});
@@ -93,29 +264,13 @@
     });
     paint('cards',960,1320,c=>{
       artIds.forEach((id,k)=>{
-        const set=Math.floor(id/25),idx=id%25,img=ctx.imgs['set'+set],card=window.G.cards[id];
-        c.save(); c.translate(k%5*192,Math.floor(k/5)*264);
-        rect(c,0,0,192,264,'#f7dda0'); rect(c,4,4,184,256,face[set],9);
-        rim(c,9,9,174,246,7,'#fff7cb',2);
-        text(c,card.name,15,22,16,'white','left');
-        text(c,window.G.ranks[card.rank],174,22,14,gold,'right');
-        const sw=img.naturalWidth/5,sh=img.naturalHeight/5;
-        c.drawImage(img,(idx%5+.035)*sw,(Math.floor(idx/5)+.035)*sh,.93*sw,.93*sh,13,35,166,152);
-        rim(c,13,35,166,152,2,ivory,2);
-        rect(c,13,193,166,44,'#fff4d4',4);
-        text(c,card.skill,26,207,15,ink,'left'); text(c,card.atk,163,208,18,ink,'right');
-        line(c,23,222,167,222,'#b99963',2); line(c,23,229,108,229,'#c7b089',2);
-        for(let t=0;t<4;t++)star(c,73+t*15,246,6,gold);
+        const card=window.G.cards[id];
+        c.save();c.translate(k%5*192,Math.floor(k/5)*264);
+        printFace(c,ctx.imgs['set'+card.set],card);
         c.restore();
       });
     });
-    paint('backs',192,264,c=>{
-      rect(c,0,0,192,264,'#eee3c6');rect(c,4,4,184,256,'#123842',10);
-      rim(c,11,11,170,242,8,gold,2);
-      for(const x of [26,166])for(const y of [26,238])star(c,x,y,10,gold);
-      for(const r of [64,68]){ c.beginPath();c.arc(96,132,r,0,2*PI);c.strokeStyle='#bf934e';c.stroke(); }
-      star(c,96,132,77,'#367575',8);emblem(c,96,132,42);
-    });
+    paint('backs',192,264,printBack);
     return {materials,paint,rnd};
   }
   window.makeFurniture=function makeFurniture(ctx,type){
@@ -186,7 +341,7 @@
     function card(p,k,x,y,z,w,rx=-half,yaw=0,back=false){
       const g=group(p,x,y,z,0,yaw);g.rotation.order='YXZ';g.rotation.x=rx;
       const h=w*1.375;
-      box(g,0,0,-.003,w,.999*h,.005,ivory);
+      box(g,0,0,-.003,w,.999*h,.005,defaultPrint.paper);
       if(back)panel(g,0,0,0,w,h,'backs');
       else {
         const geo=plane.clone(), uv=geo.attributes.uv;
@@ -297,6 +452,15 @@
       const operator=group(head,0,0,-.0475,0,PI);
       panel(operator,0,0,0,.791,.445,screen('till','sale'));
       keyboard(p,-.586,.999,-.391,.596);
+      // Two print samples facing the queue. Keep the payment mat clear.
+      const samples=group(p,-.58,.998,.348);
+      box(samples,0,.016,0,.407,.032,.136,shade,'plain',.007);
+      for(const side of [-1,1]){
+        const x=side*.093;
+        box(samples,x,.105,-.022,.137,.16,.012,jade).rotation.x=-.231;
+        card(samples,side<0?0:2,x,.134,-.016,.17,-.231);
+      }
+      box(samples,0,.035,.014,.388,.014,.019,pine);
       const print=group(p,-1.305,1,-.065,0,.145);
       box(print,0,.106,0,.331,.212,.302,white,'polymer',.036);
       box(print,0,.207,0,.326,.067,.294,charcoal,'polymer',.027);
@@ -370,7 +534,7 @@
           const x=(j-4)*.255;
           box(bank,x,.021,.03,.21,.04,.144,j%2?pine:jade);
           box(bank,x,.107,-.082,.08,.191,.026,brass,'metal').rotation.x=-.29;
-          card(bank,(j+(s===1?0:9))%25,x,.18,0,.212,-.302);
+          card(bank,(j+(s===1?13:22))%25,x,.18,0,.212,-.302);
           brassBox(bank,x,.045,.049,.212,.029,.023);
         }
       }
@@ -415,8 +579,8 @@
         brassBox(slab,0,.074,.047,.354,.046,.032);
         const stand=group(slab,0,.293,-.037,-.257);
         box(stand,0,0,-.021,.339,.461,.035,pine,'plain',.013);
-        box(stand,0,0,.004,.322,.447,.019,gilt,'metal');
-        card(stand,side>0?4:11,0,0,.021,.298,0);
+        box(stand,0,0,.004,.322,.447,.019,'#efe9d9');
+        card(stand,side>0?4:21,0,0,.021,.298,0);
       }
     }
     function arena(){

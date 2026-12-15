@@ -20,7 +20,7 @@ select{appearance:auto;cursor:pointer}
 .deckgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:21px 18px}
 .deckcard{display:block;min-width:0;width:100%}.deckcard>.apart{margin:9px 4px 0;color:#b7c6d6;font-size:14px}
 .deckcard:hover{transform:translateY(-4px)}
-.missing .tcg{filter:saturate(.35) brightness(.72)}.missing:hover .tcg{filter:none}
+.deckcard.missing>.apart>span{opacity:.8}.deckcard:hover:not(:disabled){filter:none}
 .visual{position:relative;width:100%}
 .padlock{position:absolute;top:10%;right:0;border-radius:5px 0 0 5px;padding:6px;display:grid;background:#121b2d;color:var(--gold)}
 .center,.empty,.levelcard{display:grid;place-items:center;gap:14px;padding:24px}.empty{color:var(--sub);min-height:250px}
@@ -156,41 +156,13 @@ h2{font-size:16px;gap:6px}.sec-head{gap:10px}.tabs button{font-size:13px;padding
 *,*:before,*:after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}.unseal{display:none}
 }
 
-/* Full-bleed rare print run, with the text layers above the reflective varnish. */
-.tcg.rank3 .tcg-in,.tcg.rank4 .tcg-in{background:linear-gradient(130deg,hsl(var(--h) 57% 20%),#121622 74%,hsl(var(--h) 52% 19%));color:#fff6ce}
-.tcg.rank3 .tcg-art,.tcg.rank4 .tcg-art{position:absolute;inset:0 auto auto 0;width:100%;height:auto;aspect-ratio:1;z-index:0;border:0;box-shadow:none;outline:none;mask-image:linear-gradient(#000 73%,transparent 99%)}
-.tcg:is(.rank3,.rank4) .tcg-head{margin-bottom:73cqw;text-shadow:0 1px 3px #07090a,0 0 6px #151728}
-.tcg:is(.rank3,.rank4) .tcg-line{background:none;padding:0}
-.tcg:is(.rank3,.rank4) .tcg-attack{border-color:#f8ce9154}
-.tcg:is(.rank3,.rank4) .tcg-art:after{content:"";position:absolute;inset:0;background:linear-gradient(#020711bc,transparent 25%,transparent 82%,#0a1027b5)}
-.tcg-head,.tcg-line,.tcg-desc,.tcg-foot,.tcg-affinity,.tcg-attack{position:relative;z-index:6}
-.tcg-affinity{display:flex;align-items:center;font-size:3.55cqw;border-top:.36cqw solid #1a2e3a30;height:5.5cqw;padding-left:.3cqw;gap:1.2cqw}
-.tcg-affinity .ico{width:4cqw;height:4cqw}.tcg-affinity span{margin-left:auto}.tcg-desc{font-size:4.12cqw;line-height:1.25}
-.tcg.rank4 .tcg-in{box-shadow:inset 0 0 0 1px #ffffd8}
-.tcg:is(.rank3,.rank4) .foilfx{mask-image:linear-gradient(#000 5%,#0009 28%,#0008 53%,#0004 66%,#0002 85%,#0009 100%)}
-.tcg .foilfx:before{opacity:.24}.tcg.rank2 .foilfx:after{opacity:.28}
-.tcg.holo .tcg-in:after{opacity:.6}
-.tcg.rank4.holo .tcg-in{box-shadow:inset 0 0 6cqw #ffe68370}
-.tcg.rank4.holo .tcg-head,.tcg.rank4 .tcg-attack{color:#ffe380}
-.tcg.rank3 .glitter,.tcg.rank4 .glitter{opacity:.62}
-.tcg.rank4 .glitter{opacity:.9}
-.pat6{--texture:radial-gradient(circle,#fff 7%,transparent 10%),radial-gradient(circle at top left,#fff 5%,transparent 8%)}
-.pat7{--texture:repeating-linear-gradient(25deg,#fff6 0 .6cqw,transparent 1cqw 4cqw)}
-.pat8{--texture:linear-gradient(90deg,#fff6 1cqw,transparent 1cqw),linear-gradient(#fff7 1cqw,transparent 1cqw)}
-.pat9{--texture:radial-gradient(ellipse 25% 48% at 50% 0,#fffa 99%,transparent 100%),radial-gradient(ellipse 48% 25% at 0 50%,#fffd 99%,transparent 100%)}
-.pat10{--texture:repeating-radial-gradient(ellipse at bottom,#fffb 0 .7cqw,transparent .8cqw 4cqw)}
-.pat11{--texture:repeating-conic-gradient(from 0deg,#fff6 0 18deg,transparent 18deg 52deg)}
 .set8{--h:224}.set7{--h:28}.set10{--h:147}
-.jackpot>b{font-size:17px}.jackpot .tcg-line b{font-size:4.3cqw}.jackpot .tcg-attack b{font-size:6cqw}
-.jackpot .tcg-foot b{font-size:4.4cqw}.jackpot .tcg-head b{font-size:7.4cqw}
 .spread{overflow:clip;overflow-clip-margin:10px}
 .revealbox>.inner{overflow:clip;isolation:isolate}.unseal{z-index:4}
 .skipintro{position:absolute;bottom:5%;right:4%;font-size:14px;color:#eee1c9;z-index:5;pointer-events:auto;padding:12px}
 .revealbox .unseal{animation:vanish .35s .96s both}
 .turned:is(.rank2,.rank3,.rank4):before{opacity:0;animation-fill-mode:backwards}
 .jackpot:hover:not(:disabled),.turnable:hover:not(:disabled){filter:none}
-.jackpot .rays{opacity:.7}.cardback{box-shadow:0 6px 12px #0005}
-.cardback:before{box-shadow:inset 0 0 0 .65cqw #e8bf72,0 0 0 1cqw #182f5b;inset:5cqw;opacity:.82;background:radial-gradient(#fff8 3%,transparent 6%) 0 0/12cqw 12cqw,repeating-conic-gradient(from 12deg,#78bbff33 0deg,transparent 10deg)}
 .compact{display:none}
 @media(max-width:600px){.balance .exact{display:none}.balance .compact{display:inline}
 .dialoghead{gap:3px}.dialoghead .icobtn{flex-shrink:0}.inspect .link{margin-top:7px}

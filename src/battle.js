@@ -16,10 +16,24 @@
   const allOwned = () => W.G.cards.filter(c=>W.G.s.owned[c.id]>0)
     .sort((a,b)=>(b.rank-a.rank)||Number(b.foil)-Number(a.foil)||b.atk-a.atk).map(c=>c.id);
   const element = set => `<span class="bt-dot bt-e${set}">${elements[set]}</span>`;
-  const circle = id => `<span class="bt-thumb" aria-hidden="true">${W.monArt(id)}</span>`;
-  const coins = amount => `<strong class="bt-gold">${I('coin',18)}${amount}</strong>`;
+  const thumbnail = id => `<span class="bt-thumb" aria-hidden="true">${W.monArt(id)}</span>`;
+  const coins = amount => `<strong class="bt-payout">${I('coin',16)}${amount}</strong>`;
+  const zoom = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg>';
   const button = (action,label,classes='',disabled=false,attrs='') =>
     `<button type="button" data-bt="${action}" class="bt-btn ${classes}" ${attrs} ${disabled?'disabled':''}>${label}</button>`;
+  const enlarge = (id,label,cls='')=>button('inspect-'+id,label,'bt-zoom '+cls,false,
+    `aria-haspopup="dialog" aria-label="放大查看${displayName(get(id))}" title="放大卡面"`);
+  function inspect(id) {
+    const c=get(id);
+    if(!c)return;
+    const style=W.PrintStyles?.[c.set];
+    W.sfx('tap');
+    W.dialog(displayName(c),`<div class="bt-proof">
+      <div class="bt-cardwrap">${W.cardHTML(id)}</div>
+      <div class="bt-caption">${W.G.sets[c.set]}${style?.name?' · '+style.name:''}</div>
+      <div class="bt-ability">${element(c.element)} <b>${c.skill}</b> ${extra[c.element]}</div>
+    </div>`,'bt-inspect');
+  }
 
   let level=0, deck=[], picked=null, game=null, result=null, explain=false, retreat=false;
   const PAGE_SIZE=12;
@@ -78,12 +92,11 @@
   function trainerRow(t,i) {
     const selected=i===level;
     const cards=rivals(i);
-    const stars=Array.from({length:i+1},()=>I('star',13)).join('');
     return button('rival-'+i,`
       ${portrait(i)}
-      <span class="bt-who"><b>${t.name}</b><span>${t.level} ${stars}</span></span>
-      <span class="bt-rivals">${cards.map(id=>`<span title="${displayName(get(id))} · ${W.G.ranks[get(id).rank]} · ${get(id).hp} 生命 / ${get(id).atk} 攻击">${circle(id)}${element(get(id).element)}</span>`).join('')}</span>
-      <span class="bt-prize">胜奖${coins(W.G.rewards[i])}</span>
+      <span class="bt-who"><b>${t.name}</b><span>${t.level}</span></span>
+      <span class="bt-rivals">${cards.map(id=>`<span title="${displayName(get(id))} · ${W.G.ranks[get(id).rank]} · ${get(id).hp} 生命 / ${get(id).atk} 攻击">${thumbnail(id)}${element(get(id).element)}</span>`).join('')}</span>
+      <span class="bt-prize">奖金${coins(W.G.rewards[i])}</span>
       <span class="bt-radio">${selected?I('check',13):''}</span>
     `,'bt-trainer'+(selected?' is-picked':''),false,`aria-pressed="${selected}"`);
   }
@@ -106,7 +119,7 @@
     const bench=rows.slice(start,start+PAGE_SIZE).map(c=>{
       const id=c.id;
       return button('pick-'+id,`
-        ${circle(id)}<span class="bt-mon"><b>${displayName(c)}</b>
+        ${thumbnail(id)}<span class="bt-mon"><b>${displayName(c)}</b>
         <span class="bt-stat"><i>${W.G.ranks[c.rank]}</i>${I('sword',13)} ${c.atk} ${I('heart',13)} ${c.hp}</span></span>
         ${element(c.element)}`,'bt-reserve'+(picked===id?' is-picked':''),false,`aria-pressed="${picked===id}" title="${W.G.sets[c.set]} · ${displayName(c)} · ${c.skill}"`);
     }).join('');
@@ -130,13 +143,13 @@
     const deckHTML=Array.from({length:3},(_,i)=>{
       const id=deck[i];
       if(id===undefined)return '<div class="bt-blank">等待出战</div>';
-      return button('pick-'+id,`
-        <span class="bt-cardwrap">${W.cardHTML(id)}</span>
-        <span class="bt-slot">${i===0?'首发':'替补 '+i}</span>
-      `,'bt-hero'+(picked===id?' is-picked':''),false,`aria-pressed="${picked===id}" aria-label="选择${displayName(get(id))}，${i===0?'首发':'替补'+i}"`);
+      const slot=i===0?'首发':'替补 '+i;
+      const pick=button('pick-'+id,`<span class="bt-cardwrap">${W.cardHTML(id)}</span>`,
+        'bt-hero'+(picked===id?' is-picked':''),false,`aria-pressed="${picked===id}" aria-label="选择${displayName(get(id))}，${slot}"`);
+      return `<div class="bt-position">${pick}${enlarge(id,slot+zoom,'bt-slot')}</div>`;
     }).join('');
     const hint=deck.length<3?'至少需要 3 种卡牌，去开包补充阵容吧':picked!==null?
-      `已选${displayName(get(picked))}，点${deck.includes(picked)?'另一张卡':'出战卡'}交换，再点一次取消`:'点击两张卡即可交换，第一张率先出战';
+      `已选${displayName(get(picked))}，点${deck.includes(picked)?'另一张卡':'出战卡'}交换，再点一次取消`:'点两张卡交换位置，点放大镜查看卡面';
     return header('店内挑战赛')+`
       <div class="bt-setup">
         <div class="bt-panel bt-deck">
@@ -148,7 +161,7 @@
         <div class="bt-panel bt-selection">
           <div class="bt-title"><h3>挑选对手</h3><span>${I('trophy',18)} 累计胜场 ${W.G.s.won.reduce((a,b)=>a+b,0)}</span></div>
           ${trainers.map(trainerRow).join('')}
-          ${button('start',left()<=0?'今日挑战已结束':I('sword',22)+' 开始对战','bt-start bt-yellow',left()<=0||deck.length<3)}
+          ${button('start',left()<=0?'今日挑战已结束':'开始对战 '+I('arrow',19),'bt-start bt-primary',left()<=0||deck.length<3)}
         </div>
       </div>
       <div class="bt-panel bt-bench">
@@ -226,7 +239,7 @@
   }
   function reserveUnit(c,i,own) {
     const meter=`<span class="bt-mini-hp"><i style="width:${100*c.hp/c.max}%"></i></span>`;
-    return button('swap-'+(i+1),circle(c.id)+`
+    return button('swap-'+(i+1),thumbnail(c.id)+`
       <span><b>${c.name}</b>${meter}<small>${!c.hp?'已倒下':own&&!game.swapped?'换上场':c.hp+' HP'}</small></span>`,
       'bt-sidekick'+(!c.hp?' bt-down':''),!own||game.swapped||!c.hp||retreat);
   }
@@ -235,14 +248,12 @@
     const hpRatio=c.hp/c.max;
     return `<div class="bt-wing ${own?'bt-own':'bt-enemy'}">
       <div class="bt-fighter">
-        <div class="bt-cardwrap${hit?' bt-hit':''}">${W.cardHTML(c.id)}
-          ${hit?`<span class="bt-impact">−${hit}</span>`:''}
-        </div>
+        ${enlarge(c.id,W.cardHTML(c.id)+(hit?`<span class="bt-impact">−${hit}</span>`:''),'bt-cardwrap'+(hit?' bt-hit':''))}
         <div class="bt-hpbox">
           <div class="bt-hptext">${I('heart',15)}<b>${c.hp}</b> / ${c.max}
-            <span class="bt-charge">${I('bolt',14)}<i class="${c.energy>0?'full':''}"></i><i class="${c.energy>1?'full':''}"></i></span>
+            <span class="bt-charge" aria-label="能量 ${c.energy}/2">${I('bolt',14)}<i class="${c.energy>0?'full':''}"></i><i class="${c.energy>1?'full':''}"></i></span>
           </div>
-          <div class="bt-life"><i style="width:${hpRatio*100}%;background:${hpRatio<.25?'#ff837d':hpRatio<.5?'#f7cb77':'#63dcbb'}"></i></div>
+          <div class="bt-life"><i class="${hpRatio<.25?'low':hpRatio<.5?'mid':''}" style="width:${hpRatio*100}%"></i></div>
         </div>
       </div>
       <div class="bt-side">
@@ -264,7 +275,7 @@
         <div class="bt-stage">
           ${wing(game.ally,true)}
           <div class="bt-versus">
-            <div class="bt-vs" aria-hidden="true">VS</div>
+            <div class="bt-vs" aria-hidden="true">${I('sword',28)}</div>
             <div class="bt-relation">${element(a.element)}${effect===1.4?'克制':effect===1?'同系':'被克制'}${element(b.element)}</div>
             <div class="bt-intent ${move==='skill'?'bt-danger':''}">
               <small>对手意图</small><b>${guard?'防御':move==='hit'?'普通攻击':b.skill}</b>
@@ -276,7 +287,7 @@
         <div class="bt-log" aria-live="polite">${game.log.length?game.log.map(part=>`<span>${part}</span>`).join(''):'每回合可以先换卡，再选行动。我方先攻！'}</div>
       </div>
       <div class="bt-moves">
-        ${button('hit',I('sword',27)+`<span><b>普通攻击</b><small>伤害 ${damage(a,b,'hit',guard)} · 能量 +1</small></span>`,'bt-yellow',retreat)}
+        ${button('hit',I('sword',24)+`<span><b>普通攻击</b><small>伤害 ${damage(a,b,'hit',guard)} · 能量 +1</small></span>`,'bt-primary',retreat)}
         ${button('guard',I('shield',27)+`<span><b>防御蓄力</b><small>承伤 ${guardCost} · 能量 +1</small></span>`,'bt-green',retreat)}
         ${button('skill',I('bolt',27)+`<span><b>${a.skill}</b><small>${a.energy===2?'伤害 '+damage(a,b,'skill',guard)+' · 绝招':'能量 '+a.energy+' / 2'}</small></span>`,'bt-special',retreat||a.energy<2)}
       </div>
@@ -286,13 +297,12 @@
     const {won,turn,settlement,ally,log}=result;
     return header('对战结算')+`
       <div class="bt-panel bt-summary">
-        <div class="bt-medal ${!won?'bt-silver':''}">${I(won?'trophy':'shield',48)}</div>
-        <h2>${won?'挑战成功！':'惜败，再接再厉'}</h2>
+        <h2>${I(won?'trophy':'shield',28)}${won?'挑战成功':'惜败，再接再厉'}</h2>
         <p>${trainers[level].level}训练师 · ${trainers[level].name}　共 ${turn} 回合</p>
-        <div class="bt-endteam">${ally.map(c=>`<span class="${!c.hp?'bt-down':''}">${circle(c.id)}</span>`).join('')}</div>
+        <div class="bt-endteam">${ally.map(c=>enlarge(c.id,W.cardHTML(c.id),'bt-cardwrap')).join('')}</div>
         <div class="bt-earn">${settlement.ok?(won?'胜利奖励 ':'参与奖励 ')+coins('+'+settlement.price):settlement.msg}</div>
         <div class="bt-log">${log.map(part=>`<span>${part}</span>`).join('')}</div>
-        <div class="bt-again">${button('back','返回组队','')}${button('again',left()>0?'再战一场':'今日次数已用完','bt-yellow',left()<=0||allOwned().length<3)}</div>
+        <div class="bt-again">${button('back','返回组队','')}${button('again',left()>0?'再战一场':'今日次数已用完','bt-primary',left()<=0||allOwned().length<3)}</div>
       </div>`;
   }
   function onClick(event) {
@@ -300,6 +310,7 @@
     if(!btn||btn.disabled) return;
     const [op,n]=btn.dataset.bt.split('-');
     const val=Number(n);
+    if(op==='inspect')return inspect(val);
     if(op==='help') {
       explain=!explain;
       if(game)game.hits=[0,0];
@@ -343,6 +354,21 @@
     }
   }
   document.addEventListener('click',onClick);
+  // Keep a held Esc from falling through to the shop after the preview closes.
+  let dismissing=false;
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    if(!event.repeat)dismissing=false;
+    const preview=document.querySelector('#modal.bt-inspect[open]');
+    if(!preview&&!dismissing)return;
+    dismissing=true;
+    event.preventDefault();
+    event.stopPropagation();
+    if(preview)W.closeModal();
+  },true);
+  document.addEventListener('keyup',event=>{
+    if(event.key==='Escape')dismissing=false;
+  },true);
   document.addEventListener('change',event=>{
     const select=event.target.closest('#page .bt-root [data-bt-filter]');
     if(!select||game||result)return;
